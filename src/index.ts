@@ -1,11 +1,13 @@
 import yargs from "yargs";
+import prng from "./prng";
 
 const { argv } = yargs
   .options({})
   .command({
     command: 'prng',
     describe: 'Pseudo-Random Number Generator',
-    handler: () => {
+    handler: ({type, size, min, max, encoding}) => {
+        console.log(prng(type, size, min, max, encoding));
     },
     builder: {
         type: {
@@ -19,11 +21,11 @@ const { argv } = yargs
             default: 16,
         },
 
-        max : {
+        min : {
             type: 'number',
             default: 0,
         },
-        min : {
+        max : {
             type: 'number',
             default: 100,
         },
