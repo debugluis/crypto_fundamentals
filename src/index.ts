@@ -5,6 +5,9 @@ import decipher from "./decipher";
 import hash from "./hash";
 import hmac from "./hmac";
 import diffieHellman from "./diffie-hellman";
+import keypair from "./keypair";
+import sign from "./sign";
+import verify from "./verify";
 
 const encoding = {
   alias: "enc",
@@ -39,7 +42,7 @@ const output = {
 
 const { argv } = yargs
   .options({})
-  .command({
+  .command({ //prng
     command: 'prng',
     describe: 'Pseudo-Random Number Generator',
     handler: ({type, size, min, max, encoding}) => {
@@ -67,7 +70,7 @@ const { argv } = yargs
       },
     },
   })
-  .command({
+  .command({ //cipher
     command: "cipher",
     describe: "Encrypt a file",
     handler: ({ password, salt, size, input, output }) => {
@@ -98,7 +101,7 @@ const { argv } = yargs
       },
     },
   })
-  .command({
+  .command({ //decipher
     command: "decipher",
     describe: "Decrypt a file",
     handler: ({ password, salt, size, input, output }) => {
@@ -130,7 +133,7 @@ const { argv } = yargs
       },
     },
   })
-  .command({
+  .command({ //hash
     command: "hash",
     describe: "Hash a file",
     handler: ({ algorithm, encoding, input }) => {
@@ -151,7 +154,7 @@ const { argv } = yargs
       encoding,
     },
   })
-  .command({
+  .command({ //hmac
     command: "hmac",
     describe: "Generate an HMAC for a file",
     handler: ({ algorithm, key, encoding, input }) => {
@@ -177,7 +180,7 @@ const { argv } = yargs
       encoding,
     },
   })
-  .command({
+  .command({ //diffie-hellman
     command: "diffie-hellman",
     describe:
       "Compute keys for diffie-hellman exchange or compute secret from keys if provided",
@@ -266,8 +269,119 @@ const { argv } = yargs
       encoding,
     },
   })
+  .command({ //keypair
+    command: "keypair",
+    describe: "Generate an assymetric key pair",
+    handler: ({ type, size, passphrase, outDir, outFormat, modulusLength }) => {
+      keypair(type, size, passphrase, outDir, outFormat, modulusLength);
+    },
+    builder: {
+      type: {
+        choices: ["rsa", "rsa-pss"] as const,
+        description: "The type of key pair to generate",
+        demandOption: true,
+      },
+      size: {
+        choices: [128, 192, 256] as const,
+        description: "The size of the passphrase",
+        default: 128,
+      },
+      passphrase: {
+        alias: "p",
+        description: "The passphrase to encrypt the private key with",
+        type: "string",
+        demandOption: true,
+      },
+      outDir: {
+        alias: "o",
+        description: "The directory to output the keys to",
+        type: "string",
+        default: "./.secrets",
+      },
+      outFormat: {
+        alias: "f",
+        description: "The format to output the keys in",
+        choices: ["pem", "der"] as const,
+        default: "pem",
+      },
+      modulusLength: {
+        alias: "m",
+        description: "The modulus length",
+        choices: [2048, 3072, 4096] as const,
+        default: 2048,
+      },
+    },
+  })
+  .command({ //sign
+    command: "sign",
+    describe: "Sign a file",
+    handler: ({ algorithm, input, privateKey, encoding, passphrase }) => {
+      console.log(sign(algorithm, input, privateKey, encoding, passphrase));
+    },
+    builder: {
+      algorithm: {
+        alias: "a",
+        description: "The algorithm to use",
+        type: "string",
+        default: "RSA-SHA256",
+      },
+      input: { ...input, description: "The file to sign" },
+      privateKey: {
+        ...input,
+        alias: "priv",
+        description: "The private key to sign with",
+      },
+      encoding,
+      passphrase: {
+        alias: "p",
+        description: "The passphrase to decrypt the private key",
+        type: "string",
+      },
+    },
+  })
+  .command({ //verify
+    command: "verify",
+    describe: "Verify a signature for a given file",
+    handler: ({
+      algorithm,
+      input,
+      publicKey,
+      signature,
+      signatureEncoding,
+    }) => {
+      console.log(
+        verify(algorithm, input, publicKey, signature, signatureEncoding)
+      );
+    },
+    builder: {
+      algorithm: {
+        alias: "a",
+        description: "The algorithm to use",
+        type: "string",
+        default: "RSA-SHA256",
+      },
+      input: { ...input, description: "The file to verify" },
+      publicKey: {
+        ...input,
+        alias: "pub",
+        description: "The public key to verify against",
+      },
+      signature: {
+        alias: "s",
+        description: "The signature to verify",
+        type: "string",
+        demandOption: true,
+      },
+      signatureEncoding: {
+        ...input,
+        alias: "se",
+        description: "The signature encoding",
+        default: "hex",
+      },
+    },
+  })
 
   .demandCommand(1, 'You need at least one command before moving on')
   .help();
 
-console.log(argv);
+// console.log(argv);
